@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlyphCam – Live ASCII Camera</title>
+  <link rel="stylesheet" href="glyphcam.css">
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">
+    <span class="prompt">&gt;_</span>
+    <span>GLYPHCAM</span>
+    <span class="tagline">LIVE ASCII </span>
+  </div>
+  <div class="hud">
+    <div class="hud-item">
+      <span class="hud-label">STATUS</span>
+      <span class="hud-val active"><span class="status-dot"></span>ONLINE</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">CAM</span>
+      <span class="hud-val" id="hud-cam">IDLE</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">FEED</span>
+      <span class="hud-val" id="hud-feed">OFF</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">FPS</span>
+      <span class="hud-val" id="hud-fps">--</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">LATENCY</span>
+      <span class="hud-val" id="hud-lat">--ms</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">CHARSET</span>
+      <span class="hud-val" id="hud-charset">COMPLEX</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">ZOOM</span>
+      <span class="hud-val" id="hud-zoom">1.0×</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">REC</span>
+      <span class="hud-val" id="hud-rec">OFF</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── ASCII CANVAS AREA ── -->
+<div id="ascii-canvas-area">
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+  <div class="scanbar"></div>
+
+  <pre id="ascii-output" class="mode-matrix"></pre>
+
+  <!-- Floating Capture Button -->
+  <button id="capture-float-btn" title="Save screenshot as PNG">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+      <circle cx="12" cy="13" r="4"/>
+    </svg>
+    <span class="cap-label">
+      CAPTURE
+      <span class="cap-sub">SAVE AS PNG</span>
+    </span>
+  </button>
+
+  <!-- Zoom on-screen indicator -->
+  <div id="zoom-indicator">ZOOM 1.0×</div>
+
+  <!-- No-camera overlay -->
+  <div id="no-cam">
+    <div class="big-icon">&#9673;</div>
+    <div>[ CAMERA FEED OFFLINE ]</div>
+    <button id="start-btn">&#9654; INITIALIZE FEED</button>
+  </div>
+</div>
+
+<!-- ── BOTTOM PANEL ── -->
+<div class="bottom-panel">
+
+  <!-- ROW 1: sliders, modes, charsets, circle buttons -->
+  <div class="panel-row">
+
+    <div class="slider-group">
+      <span class="slider-label">FONT: <span id="font-val">12px</span></span>
+      <input type="range" id="font-slider" min="6" max="20" step="1" value="12">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="slider-group">
+      <span class="slider-label">GAIN: <span id="gain-val">1.0</span></span>
+      <input type="range" id="gain-slider" min="0.5" max="3" step="0.1" value="1.0">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="slider-group">
+      <span class="slider-label">CONT: <span id="contrast-val">1.0</span></span>
+      <input type="range" id="contrast-slider" min="0.5" max="3" step="0.1" value="1.0">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="slider-group">
+      <span class="slider-label">FPS CAP: <span id="fps-cap-val">30</span></span>
+      <input type="range" id="fps-cap-slider" min="1" max="60" step="1" value="30">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="btn-group">
+      <span class="group-label">MODE</span>
+      <button class="mode-btn active" data-mode="matrix">MATRIX</button>
+      <button class="mode-btn" data-mode="bw">BW</button>
+      <button class="mode-btn" data-mode="retro">RETRO</button>
+      <button class="mode-btn" data-mode="color">COLOR</button>
+      <button class="mode-btn" data-mode="edge">EDGE</button>
+      <button class="mode-btn" data-mode="dither">DITHER</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="btn-group">
+      <span class="group-label">CHARSET</span>
+      <button class="mode-btn" data-charset="simple">SIMPLE</button>
+      <button class="mode-btn active" data-charset="complex">COMPLEX</button>
+      <button class="mode-btn" data-charset="binary">BINARY</button>
+      <button class="mode-btn" data-charset="blocks">BLOCKS</button>
+    </div>
+
+    <!-- Circle action buttons -->
+    <div class="circle-btns">
+      <button class="circle-btn" id="toggle-btn" title="Toggle Camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="5"/>
+          <path d="M12 1v3M12 20v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12
+                   M1 12h3M20 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/>
+        </svg>
+      </button>
+      <button class="circle-btn" id="rec-btn" title="Record WebM">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="5" fill="currentColor"/>
+          <circle cx="12" cy="12" r="10"/>
+        </svg>
+      </button>
+    </div>
+
+  </div><!-- /panel-row 1 -->
+
+  <div class="divider-h"></div>
+
+  <!-- ROW 2: new feature controls -->
+  <div class="panel-row">
+
+    <div class="btn-group">
+      <span class="group-label">FX</span>
+      <button class="mode-btn" id="invert-btn" title="Invert luminance">INVERT</button>
+      <button class="mode-btn" id="vflip-btn"  title="Flip vertically">VFLIP</button>
+      <button class="mode-btn" id="glitch-btn" title="Glitch effect">GLITCH</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="btn-group">
+      <span class="group-label">CUSTOM CHARSET</span>
+      <input
+        type="text"
+        id="custom-charset"
+        class="charset-input"
+        placeholder=" .:#@*01"
+        maxlength="32"
+        title="Type characters lightest→darkest. Clear to restore preset."
+      >
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="color-input-wrap">
+      <label for="bg-color">BG</label>
+      <input type="color" id="bg-color" value="#000000" title="Background color">
+      <span id="bg-color-label">#000000</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="btn-group">
+      <span class="group-label">ZOOM</span>
+      <button class="mode-btn" id="zoom-reset-btn">RESET</button>
+      <span style="font-size:9px;color:rgba(0,255,65,0.35);letter-spacing:1px">WHEEL + DRAG</span>
+    </div>
+
+  </div><!-- /panel-row 2 -->
+
+</div><!-- /bottom-panel -->
+
+<!-- Hidden canvases & video -->
+<canvas id="capture-canvas"></canvas>
+<canvas id="rec-canvas"></canvas>
+<video id="video" autoplay playsinline style="display:none"></video>
+
+<script src="glyphcam.js"></script>
+</body>
+</html>
